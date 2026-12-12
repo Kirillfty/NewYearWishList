@@ -10,10 +10,10 @@ public class AppDb:DbContext
         : base(options)
     {
     }
-    DbSet<User>  Users { get; set; }
-    DbSet<Gift>  Gifts { get; set; }
-    DbSet<Friend>   Friends { get; set; }
-    DbSet<WishList>  WhishLists { get; set; }
+    public DbSet<User>  Users { get; set; }
+    public DbSet<Gift>  Gifts { get; set; }
+    public DbSet<Friend>   Friends { get; set; }
+    public DbSet<WishList>  WhishLists { get; set; }
     
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

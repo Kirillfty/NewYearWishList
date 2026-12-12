@@ -8,9 +8,8 @@ public class User
     public string Username { get; set; }
     public string Password { get; set; }
     public string Email { get; set; }
-    public string FriendString { get; set; }
-   
-    public List<Gift> Gifts { get; set; }
+    public List<InviteFriendKey> InviteFriendKeys { get; set; }
     public List<Friend> Friends { get; set; }
+    public List<Friend> FriendUsers { get; set; }
     public List<WishList> WishLists { get; set; }
 }

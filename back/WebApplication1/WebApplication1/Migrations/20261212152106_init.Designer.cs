@@ -12,7 +12,7 @@ using WebApplication1.Database;
 namespace WebApplication1.Migrations
 {
     [DbContext(typeof(AppDb))]
-    [Migration("20261212091838_init")]
+    [Migration("20261212152106_init")]
     partial class init
     {
         /// <inheritdoc />
@@ -31,12 +31,18 @@ namespace WebApplication1.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("FriendUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("FriendUserId");
+
+                    b.HasIndex("UserId", "FriendUserId")
+                        .IsUnique();
 
                     b.ToTable("Friends");
                 });
@@ -54,6 +60,9 @@ namespace WebApplication1.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid>("ReservationUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
@@ -61,14 +70,36 @@ namespace WebApplication1.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid>("WishListId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReservationUserId");
+
+                    b.HasIndex("WishListId");
+
+                    b.ToTable("Gifts");
+                });
+
+            modelBuilder.Entity("WebApplication1.Database.Entity.InviteFriendKey", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("UserToken")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.HasKey("Id");
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Gifts");
+                    b.ToTable("InviteFriendKey");
                 });
 
             modelBuilder.Entity("WebApplication1.Database.Entity.User", b =>
@@ -78,10 +109,6 @@ namespace WebApplication1.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<string>("Email")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("FriendString")
                         .IsRequired()
                         .HasColumnType("text");
 
@@ -104,9 +131,6 @@ namespace WebApplication1.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("GiftId")
-                        .HasColumnType("uuid");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -117,9 +141,6 @@ namespace WebApplication1.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("GiftId")
-                        .IsUnique();
-
                     b.HasIndex("UserId");
 
                     b.ToTable("WhishLists");
@@ -127,19 +148,46 @@ namespace WebApplication1.Migrations
 
             modelBuilder.Entity("WebApplication1.Database.Entity.Friend", b =>
                 {
+                    b.HasOne("WebApplication1.Database.Entity.User", "FriendUser")
+                        .WithMany("FriendUsers")
+                        .HasForeignKey("FriendUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("WebApplication1.Database.Entity.User", "User")
                         .WithMany("Friends")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("FriendUser");
+
                     b.Navigation("User");
                 });
 
             modelBuilder.Entity("WebApplication1.Database.Entity.Gift", b =>
                 {
-                    b.HasOne("WebApplication1.Database.Entity.User", "User")
+                    b.HasOne("WebApplication1.Database.Entity.User", "ReservationUser")
+                        .WithMany()
+                        .HasForeignKey("ReservationUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("WebApplication1.Database.Entity.WishList", "WishList")
                         .WithMany("Gifts")
+                        .HasForeignKey("WishListId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ReservationUser");
+
+                    b.Navigation("WishList");
+                });
+
+            modelBuilder.Entity("WebApplication1.Database.Entity.InviteFriendKey", b =>
+                {
+                    b.HasOne("WebApplication1.Database.Entity.User", "User")
+                        .WithMany("InviteFriendKeys")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -149,30 +197,29 @@ namespace WebApplication1.Migrations
 
             modelBuilder.Entity("WebApplication1.Database.Entity.WishList", b =>
                 {
-                    b.HasOne("WebApplication1.Database.Entity.Gift", "Gift")
-                        .WithOne()
-                        .HasForeignKey("WebApplication1.Database.Entity.WishList", "GiftId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("WebApplication1.Database.Entity.User", "User")
                         .WithMany("WishLists")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Gift");
-
                     b.Navigation("User");
                 });
 
             modelBuilder.Entity("WebApplication1.Database.Entity.User", b =>
                 {
+                    b.Navigation("FriendUsers");
+
                     b.Navigation("Friends");
 
-                    b.Navigation("Gifts");
+                    b.Navigation("InviteFriendKeys");
 
                     b.Navigation("WishLists");
+                });
+
+            modelBuilder.Entity("WebApplication1.Database.Entity.WishList", b =>
+                {
+                    b.Navigation("Gifts");
                 });
 #pragma warning restore 612, 618
         }

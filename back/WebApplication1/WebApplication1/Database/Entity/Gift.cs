@@ -11,6 +11,9 @@ public class Gift
     public string Description { get; set; }
     public DateTime Date { get; set; }
     public GiftStatus Status { get; set; }
-    public Guid UserId { get; set; }
-    public virtual User User { get; set; }
+    public Guid ReservationUserId { get; set; }
+    public User ReservationUser { get; set; }
+    public Guid WishListId { get; set; }
+    public WishList WishList { get; set; }
+   
 }

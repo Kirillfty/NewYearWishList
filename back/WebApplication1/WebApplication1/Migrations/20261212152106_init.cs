@@ -18,8 +18,7 @@ namespace WebApplication1.Migrations
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     Username = table.Column<string>(type: "text", nullable: false),
                     Password = table.Column<string>(type: "text", nullable: false),
-                    Email = table.Column<string>(type: "text", nullable: false),
-                    FriendString = table.Column<string>(type: "text", nullable: false)
+                    Email = table.Column<string>(type: "text", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -31,13 +30,58 @@ namespace WebApplication1.Migrations
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    UserId = table.Column<Guid>(type: "uuid", nullable: false)
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    FriendUserId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Friends", x => x.Id);
                     table.ForeignKey(
+                        name: "FK_Friends_Users_FriendUserId",
+                        column: x => x.FriendUserId,
+                        principalTable: "Users",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
                         name: "FK_Friends_Users_UserId",
+                        column: x => x.UserId,
+                        principalTable: "Users",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "InviteFriendKey",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    UserToken = table.Column<string>(type: "text", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_InviteFriendKey", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_InviteFriendKey_Users_UserId",
+                        column: x => x.UserId,
+                        principalTable: "Users",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "WhishLists",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    Title = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_WhishLists", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_WhishLists_Users_UserId",
                         column: x => x.UserId,
                         principalTable: "Users",
                         principalColumn: "Id",
@@ -53,60 +97,51 @@ namespace WebApplication1.Migrations
                     Description = table.Column<string>(type: "text", nullable: false),
                     Date = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     Status = table.Column<int>(type: "integer", nullable: false),
-                    UserId = table.Column<Guid>(type: "uuid", nullable: false)
+                    ReservationUserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    WishListId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Gifts", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_Gifts_Users_UserId",
-                        column: x => x.UserId,
+                        name: "FK_Gifts_Users_ReservationUserId",
+                        column: x => x.ReservationUserId,
                         principalTable: "Users",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "WhishLists",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    Title = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
-                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
-                    GiftId = table.Column<Guid>(type: "uuid", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_WhishLists", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_WhishLists_Gifts_GiftId",
-                        column: x => x.GiftId,
-                        principalTable: "Gifts",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_WhishLists_Users_UserId",
-                        column: x => x.UserId,
-                        principalTable: "Users",
+                        name: "FK_Gifts_WhishLists_WishListId",
+                        column: x => x.WishListId,
+                        principalTable: "WhishLists",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_Friends_UserId",
+                name: "IX_Friends_FriendUserId",
                 table: "Friends",
-                column: "UserId");
+                column: "FriendUserId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Gifts_UserId",
-                table: "Gifts",
-                column: "UserId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_WhishLists_GiftId",
-                table: "WhishLists",
-                column: "GiftId",
+                name: "IX_Friends_UserId_FriendUserId",
+                table: "Friends",
+                columns: new[] { "UserId", "FriendUserId" },
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Gifts_ReservationUserId",
+                table: "Gifts",
+                column: "ReservationUserId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Gifts_WishListId",
+                table: "Gifts",
+                column: "WishListId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_InviteFriendKey_UserId",
+                table: "InviteFriendKey",
+                column: "UserId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_WhishLists_UserId",
@@ -121,10 +156,13 @@ namespace WebApplication1.Migrations
                 name: "Friends");
 
             migrationBuilder.DropTable(
-                name: "WhishLists");
+                name: "Gifts");
 
             migrationBuilder.DropTable(
-                name: "Gifts");
+                name: "InviteFriendKey");
+
+            migrationBuilder.DropTable(
+                name: "WhishLists");
 
             migrationBuilder.DropTable(
                 name: "Users");
