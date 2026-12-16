@@ -18,7 +18,9 @@ public class AppDb:DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-
+        modelBuilder.Entity<User>()
+            .HasIndex(u => u.GoogleSubject)
+            .IsUnique();
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDb).Assembly);
     }
 }

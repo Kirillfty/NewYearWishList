@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Google Auth — тест контроллера</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px 16px;
+      background: #111418;
+      color: #e8e8e8;
+      font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    main { max-width: 860px; margin: 0 auto; }
+    h1 { font-size: 26px; margin: 0 0 6px; }
+    .muted { color: #9aa4b2; margin: 0 0 22px; }
+    .card {
+      background: #1a1f27;
+      border: 1px solid #2c3440;
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    label { display: block; margin: 0 0 12px; }
+    .label { display: block; color: #b7c0cc; font-size: 13px; margin-bottom: 5px; }
+    input, textarea {
+      width: 100%;
+      background: #0f1318;
+      color: #e8e8e8;
+      border: 1px solid #34404e;
+      border-radius: 7px;
+      padding: 9px 11px;
+      font: inherit;
+    }
+    textarea { min-height: 110px; resize: vertical; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    button {
+      background: #2e6fdf;
+      color: white;
+      border: 0;
+      border-radius: 7px;
+      padding: 9px 14px;
+      font: inherit;
+      cursor: pointer;
+    }
+    button:hover { background: #3b7cf0; }
+    button.secondary { background: #2b3440; }
+    button.secondary:hover { background: #374252; }
+    button:disabled { opacity: .45; cursor: default; }
+    #google-btn { min-height: 44px; margin: 4px 0 12px; }
+    #log {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font: 12px/1.55 ui-monospace, Menlo, monospace;
+      color: #b8c4d4;
+      min-height: 80px;
+      max-height: 280px;
+      overflow: auto;
+      margin: 0;
+    }
+    .warn { color: #ffcc66; }
+    .ok { color: #7ee2a8; }
+    .err { color: #ff7b72; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Google Auth — тест контроллера</h1>
+  <p class="muted">
+    Страница проверяет <code>POST /api/GoogleAuth/google</code> и
+    <code>GET /api/GoogleAuth/me</code>. Запускайте её через Vite:
+    <code>http://localhost:5173/google-auth-test.html</code>.
+  </p>
+
+  <div class="card">
+    <label>
+      <span class="label">Backend URL</span>
+      <input id="backend" value="https://localhost:7032" autocomplete="off" />
+    </label>
+    <label>
+      <span class="label">Google Client ID</span>
+      <input id="clientId"
+             value="1028794399440-8s2bjmf8usrm37mfk17ant5d28455rtu.apps.googleusercontent.com"
+             autocomplete="off" />
+    </label>
+    <div id="google-btn"></div>
+    <div class="row">
+      <button id="initGoogle" class="secondary" type="button">Инициализировать Google</button>
+      <span id="googleState" class="muted"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>
+      <span class="label">Google credential / ID token</span>
+      <textarea id="credential" placeholder="Сюда можно вставить credential вручную"></textarea>
+    </label>
+    <div class="row">
+      <button id="login" type="button">Отправить на /api/GoogleAuth/google</button>
+      <button id="me" type="button" class="secondary" disabled>Проверить /me</button>
+      <button id="clear" type="button" class="secondary">Очистить</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <strong>JWT</strong>
+      <button id="copyToken" class="secondary" type="button" disabled>Скопировать</button>
+    </div>
+    <textarea id="token" readonly placeholder="JWT появится здесь"></textarea>
+  </div>
+
+  <div class="card">
+    <strong>Ответ / лог</strong>
+    <div id="log"></div>
+  </div>
+</main>
+
+<script src="https://accounts.google.com/gsi/client"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let jwt = '';
+
+  function log(message, cls = '') {
+    const line = document.createElement('div');
+    if (cls) line.className = cls;
+    line.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+    $('log').appendChild(line);
+    $('log').scrollTop = $('log').scrollHeight;
+  }
+
+  const originalLog = log;
+  function clearLog() {
+    $('log').replaceChildren();
+  }
+
+  function initGoogle() {
+    if (!window.google || !google.accounts || !google.accounts.id) {
+      $('googleState').textContent = 'Google Identity Services не загрузился';
+      return;
+    }
+    const clientId = $('clientId').value.trim();
+    if (!clientId) {
+      $('googleState').textContent = 'Укажи Google Client ID';
+      return;
+    }
+    google.accounts.id.initialize({
+      client_id: clientId,
+      callback: (response) => {
+        $('credential').value = response.credential;
+        log('Google ID token получен', 'ok');
+        sendCredential(response.credential);
+      },
+      cancel_on_tap_outside: true,
+    });
+    $('google-btn').replaceChildren();
+    google.accounts.id.renderButton($('google-btn'), {
+      theme: 'outline',
+      size: 'large',
+      text: 'signin_with',
+      shape: 'rectangular',
+    });
+    $('googleState').textContent = 'Готово к входу';
+  }
+
+  async function sendCredential(credential) {
+    const backend = $('backend').value.trim().replace(/\/$/, '');
+    clearLog();
+    const current = credential || $('credential').value.trim();
+    if (!current) {
+      log('Нет credential', 'err');
+      return;
+    }
+    try {
+      const response = await fetch(`${backend}/api/GoogleAuth/google`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ credential: current }),
+      });
+      const text = await response.text();
+      log(`POST /api/GoogleAuth/google → ${response.status}`, response.ok ? 'ok' : 'err');
+      if (!response.ok) {
+        log(text, 'err');
+        return;
+      }
+      let data;
+      try { data = JSON.parse(text); } catch {
+        log('Ответ не JSON: ' + text, 'err');
+        return;
+      }
+      jwt = data.token || '';
+      $('token').value = jwt;
+      $('me').disabled = !jwt;
+      $('copyToken').disabled = !jwt;
+      log('Пользователь: ' + JSON.stringify(data.user || null));
+      log('JWT сохранён в поле выше', 'ok');
+      if (jwt) {
+        const payload = decodeJwtPayload(jwt);
+        log('JWT payload: ' + JSON.stringify(payload));
+      }
+    } catch (error) {
+      log('Ошибка запроса: ' + error.message, 'err');
+      log('Проверь, что backend запущен, HTTPS-сертификат принят и CORS разрешает http://localhost:5173', 'warn');
+    }
+  }
+
+  async function checkMe() {
+    const backend = $('backend').value.trim().replace(/\/$/, '');
+    if (!jwt) return;
+    try {
+      const response = await fetch(`${backend}/api/GoogleAuth/me`, {
+        headers: { Authorization: `Bearer ${jwt}` },
+      });
+      const text = await response.text();
+      log(`GET /api/GoogleAuth/me → ${response.status}`, response.ok ? 'ok' : 'err');
+      log(text);
+    } catch (error) {
+      log('Ошибка /me: ' + error.message, 'err');
+    }
+  }
+
+  function decodeJwtPayload(token) {
+    try {
+      const part = token.split('.')[1];
+      const base64 = part.replace(/-/g, '+').replace(/_/g, '/');
+      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+      return JSON.parse(new TextDecoder().decode(bytes));
+    } catch {
+      return '(не удалось декодировать)';
+    }
+  }
+
+  $('initGoogle').addEventListener('click', initGoogle);
+  $('login').addEventListener('click', () => sendCredential());
+  $('me').addEventListener('click', checkMe);
+  $('clear').addEventListener('click', () => {
+    $('credential').value = '';
+    $('token').value = '';
+    jwt = '';
+    $('me').disabled = true;
+    $('copyToken').disabled = true;
+    clearLog();
+  });
+  $('copyToken').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(jwt);
+      log('JWT скопирован', 'ok');
+    } catch {
+      log('Не удалось скопировать', 'err');
+    }
+  });
+
+  if (location.protocol === 'file:') {
+    originalLog('Открыто через file:// — Google и CORS не будут работать. Запусти Vite и открой http://localhost:5173/google-auth-test.html', 'warn');
+  }
+
+  window.addEventListener('load', initGoogle);
+</script>
+</body>
+</html>

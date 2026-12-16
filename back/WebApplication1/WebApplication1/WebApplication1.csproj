@@ -7,6 +7,9 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="Google.Apis.Auth.AspNetCore3" Version="1.80.0" />
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" Version="10.0.16" />
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.8"/>
         <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
@@ -15,6 +18,7 @@
         </PackageReference>
         <PackageReference Include="Npgsql" Version="10.0.4" />
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+        <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
     </ItemGroup>
 
 </Project>
