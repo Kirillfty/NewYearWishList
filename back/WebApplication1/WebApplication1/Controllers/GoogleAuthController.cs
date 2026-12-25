@@ -73,13 +73,14 @@ public class GoogleAuthController:ControllerBase
        {
            user.GoogleSubject = payload.Subject;
            user.Email = payload.Email;
+           user.AvatarUrl = payload.Picture;
        }
        await _db.SaveChangesAsync();
        
        return Ok(new
        {
            token = CreateToken(user.Id, user.Username, user.Email),
-           user = new {user.Id, user.Username, user.Email}
+           user = new {user.Id, user.Username, user.Email,user.AvatarUrl}
        });
     }
 
